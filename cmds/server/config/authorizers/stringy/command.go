@@ -16,14 +16,19 @@ import (
 	"github.com/facebookincubator/tacquito/cmds/server/config"
 )
 
-const (
-	// default anchors for regex expressions embedded in command match attributes
-	// stored as bytes and strs for matching and concatenation
-	regexStartByte = '^'
-	regexEndByte   = '$'
-	regexStartStr  = "^"
-	regexEndStr    = "$"
-)
+// matchesWhole reports whether cmdArgs match pattern in its entirety, so that a pattern such
+// as "a|b" permits exactly "a" or exactly "b". Anchors are not spliced into the pattern text:
+// "^a|b$" would mean "starts with a or ends with b".
+func matchesWhole(pattern, cmdArgs string) (bool, error) {
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return false, err
+	}
+	// the leftmost-longest match covers all of cmdArgs whenever any full-length match exists
+	re.Longest()
+	loc := re.FindStringIndex(cmdArgs)
+	return loc != nil && loc[0] == 0 && loc[1] == len(cmdArgs), nil
+}
 
 // NewCommandBasedAuthorizer will return a CommandBasedAuthorizer authorizer. If initial request params
 // are not suitable for command based, it returns nil
@@ -106,14 +111,7 @@ func (a CommandBasedAuthorizer) evaluate() bool {
 			if len(regexish) == 0 {
 				continue
 			}
-			// guard against regexes that are not anchored to the start and end of the string
-			if regexish[0] != regexStartByte {
-				regexish = regexStartStr + regexish
-			}
-			if regexish[len(regexish)-1] != regexEndByte {
-				regexish = regexish + regexEndStr
-			}
-			if matched, err := regexp.MatchString(regexish, a.body.Args.CommandArgsNoLE()); err != nil {
+			if matched, err := matchesWhole(regexish, a.body.Args.CommandArgsNoLE()); err != nil {
 				a.Errorf(a.ctx, "bad regex detected; %v", err)
 				return false
 			} else if matched {

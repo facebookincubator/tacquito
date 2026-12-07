@@ -10,7 +10,6 @@ package stringy
 
 import (
 	"context"
-	"regexp"
 
 	tq "github.com/facebookincubator/tacquito"
 	"github.com/facebookincubator/tacquito/cmds/server/config"
@@ -106,14 +105,7 @@ func (a CommandBasedAuthorizerV2) evaluate(args tq.Args) bool {
 			if len(regexish) == 0 {
 				continue
 			}
-			// guard against regexes that are not anchored to the start and end of the string
-			if regexish[0] != regexStartByte {
-				regexish = regexStartStr + regexish
-			}
-			if regexish[len(regexish)-1] != regexEndByte {
-				regexish = regexish + regexEndStr
-			}
-			if matched, err := regexp.MatchString(regexish, cmdArgs); err != nil {
+			if matched, err := matchesWhole(regexish, cmdArgs); err != nil {
 				a.Errorf(a.ctx, "bad regex detected; %v", err)
 				return false
 			} else if matched {

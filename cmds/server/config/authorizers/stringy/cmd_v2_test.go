@@ -172,7 +172,7 @@ func TestCommandsV2(t *testing.T) {
 			},
 		},
 		{
-			name: "cisco; service=shell, cmd=check that boundaries are not added if they are already set",
+			name: "cisco; service=shell, cmd=check that patterns with explicit boundaries still match",
 			user: config.User{
 				Name: "cisco",
 				Commands: []config.Command{
