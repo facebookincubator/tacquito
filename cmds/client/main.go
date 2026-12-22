@@ -65,7 +65,10 @@ func main() {
 		fmt.Println("Connected to server using TLS")
 	} else {
 		// Create standard client
-		c, err = tq.NewClient(tq.SetClientDialer(*network, *address, []byte(*secret)))
+		c, err = tq.NewClient(
+			tq.SetClientDialer(*network, *address, []byte(*secret)),
+			tq.SetClientAllowUnencrypted(*unencrypted),
+		)
 		if err != nil {
 			fmt.Printf("%v\n", err)
 			os.Exit(1)

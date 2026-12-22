@@ -78,6 +78,11 @@ var (
 		Name:      "crypter_tls_read_unencrypt_flag_error",
 		Help:      "number of errors the tls unencrypted flag was unset on a conn read",
 	})
+	crypterUnencryptedRejected = prometheus.NewCounter(prometheus.CounterOpts{
+		Namespace: "tacquito",
+		Name:      "crypter_unencrypted_rejected",
+		Help:      "number of plaintext packets rejected by policy on non-TLS connections",
+	})
 	waitgroupActive = prometheus.NewGauge(prometheus.GaugeOpts{
 		Namespace: "tacquito",
 		Name:      "waitgroup_handle_routines_active",
@@ -139,6 +144,7 @@ func init() {
 	prometheus.MustRegister(crypterMarshalError)
 	prometheus.MustRegister(crypterCryptError)
 	prometheus.MustRegister(crypterReadFlagError)
+	prometheus.MustRegister(crypterUnencryptedRejected)
 	prometheus.MustRegister(waitgroupActive)
 	prometheus.MustRegister(sessionsActive)
 	prometheus.MustRegister(sessionsGetHit)

@@ -89,8 +89,8 @@ func crypt(secret []byte, p *Packet) error {
 }
 
 // newCrypter makes a new crypter
-func newCrypter(secret []byte, c net.Conn, proxy, tls bool) *crypter {
-	return &crypter{secret: secret, Conn: c, Reader: bufio.NewReaderSize(c, 107), proxy: proxy, tls: tls}
+func newCrypter(secret []byte, c net.Conn, proxy, tls, allowUnencrypted bool) *crypter {
+	return &crypter{secret: secret, Conn: c, Reader: bufio.NewReaderSize(c, 107), proxy: proxy, tls: tls, allowUnencrypted: allowUnencrypted}
 }
 
 // crypter wraps the net.Conn and performs reads and writes and crypt ops
@@ -109,7 +109,8 @@ type crypter struct {
 
 	// setting the tls parameters enables RFC 9887 specific handling
 	// within the crypter
-	tls bool
+	tls              bool
+	allowUnencrypted bool
 }
 
 // read will read a packet from the underlying net.Conn and decyrpt it
@@ -160,6 +161,16 @@ func (c *crypter) read() (*Packet, error) {
 	}
 
 	if !c.tls {
+		/*
+			Per RFC 8907, when a shared secret is used, unencrypted packets
+			must be rejected. Plaintext is therefore denied by default and is
+			only accepted when explicitly enabled via a flag.
+		*/
+		if p.Header.Flags.Has(UnencryptedFlag) && !c.allowUnencrypted {
+			crypterUnencryptedRejected.Inc()
+			return nil, fmt.Errorf("unencrypted TACACS+ packets are not allowed when shared secret is used per RFC 8907 for ip [%s]",
+				c.RemoteAddr().String())
+		}
 		// obfuscation mechanism only applies to non-tls connections
 		// run crypt first before we look for bad secrets
 		if err := crypt(c.secret, &p); err != nil {

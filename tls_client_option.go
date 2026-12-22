@@ -22,7 +22,7 @@ func SetClientTLSDialer(network, address string, tlsConfig *tls.Config) ClientOp
 		if err != nil {
 			return err
 		}
-		c.crypter = newCrypter(nil, conn, false, true)
+		c.crypter = newCrypter(nil, conn, false, true, true)
 		return nil
 	}
 }
@@ -58,7 +58,7 @@ func SetClientTLSDialerWithLocalAddr(network, raddr, laddr string, tlsConfig *tl
 		if err != nil {
 			return err
 		}
-		c.crypter = newCrypter(nil, conn, false, true)
+		c.crypter = newCrypter(nil, conn, false, true, true)
 		return nil
 	}
 }

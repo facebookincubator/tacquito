@@ -32,6 +32,7 @@ import (
 )
 
 var (
+	allowUnencrypted  = flag.Bool("allow-unencrypted", false, "allow plaintext TACACS+ packets on non-TLS connections, meant for testing only")
 	network           = flag.String("network", "tcp6", "listen on tcp or tcp6")
 	address           = flag.String("address", ":2046", "listen on the provided address:port")
 	proxy             = flag.Bool("proxy", false, "proxy enables proxy header processing")
@@ -109,7 +110,7 @@ func main() {
 	}
 
 	// Create server with options
-	serverOpts := []tq.Option{tq.SetUseProxy(*proxy)}
+	serverOpts := []tq.Option{tq.SetUseProxy(*proxy), tq.SetAllowUnencrypted(*allowUnencrypted)}
 
 	if *useTLS {
 		// If TLS is enabled but no certificate/key files are provided, log error an exit
