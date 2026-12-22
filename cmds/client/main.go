@@ -27,8 +27,8 @@ var (
 	port        = flag.String("port", "", "the port the client is sourced from, tty0 for example.")
 	remAddr     = flag.String("rem-addr", "", "the remote address the client is coming from.")
 	secret      = flag.String("secret", "fooman", "the tacacs secret to be used.")
-	mode        = flag.String("mode", "pap", "valid choices, [pap ascii acct]")
-	command     = flag.String("command", "", "the command to send in accounting requests")
+	mode        = flag.String("mode", "pap", "valid choices, [pap ascii acct author]")
+	command     = flag.String("command", "", "the command to send in accounting/authorization requests")
 	unencrypted = flag.Bool("unencrypted", false, "send requests with the TACACS+ unencrypted flag set (plaintext request body, no shared-secret encryption)")
 
 	// TLS options
@@ -80,6 +80,8 @@ func main() {
 		ascii(c)
 	case "acct":
 		acct(c)
+	case "author":
+		author(c)
 	default:
 		fmt.Printf("%v is an invalid mode", *mode)
 	}
