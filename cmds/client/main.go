@@ -19,15 +19,16 @@ import (
 )
 
 var (
-	username   = flag.String("username", "", "the username to use when authenticating.")
-	password   = flag.String("password", "", "the password to use when authenticating.")
-	privLvl    = flag.Int("priv-lvl", 1, "the priv lvl that the client is requesting to auth with.")
-	network    = flag.String("network", "tcp6", "listen on tcp or tcp6")
-	address    = flag.String("address", ":2046", "listen on the provided address:port")
-	port       = flag.String("port", "", "the port the client is sourced from, tty0 for example.")
-	remAddr    = flag.String("rem-addr", "", "the remote address the client is coming from.")
-	secret     = flag.String("secret", "fooman", "the tacacs secret to be used.")
-	authenMode = flag.String("authen-mode", "pap", "valid choices, [pap ascii]")
+	username    = flag.String("username", "", "the username to use when authenticating.")
+	password    = flag.String("password", "", "the password to use when authenticating.")
+	privLvl     = flag.Int("priv-lvl", 1, "the priv lvl that the client is requesting to auth with.")
+	network     = flag.String("network", "tcp6", "listen on tcp or tcp6")
+	address     = flag.String("address", ":2046", "listen on the provided address:port")
+	port        = flag.String("port", "", "the port the client is sourced from, tty0 for example.")
+	remAddr     = flag.String("rem-addr", "", "the remote address the client is coming from.")
+	secret      = flag.String("secret", "fooman", "the tacacs secret to be used.")
+	authenMode  = flag.String("authen-mode", "pap", "valid choices, [pap ascii]")
+	unencrypted = flag.Bool("unencrypted", false, "send requests with the TACACS+ unencrypted flag set (plaintext request body, no shared-secret encryption)")
 
 	// TLS options
 	tlsConfigFile = flag.String("tls-config", "", "path to TLS configuration file in JSON format. When set, the values inside the file this will override all other TLS cmdline flags")
@@ -86,7 +87,9 @@ func verifyFlags() {
 		fmt.Println("invalid username, please provide one")
 		os.Exit(1)
 	}
-	if *secret == "" {
+	// Plaintext requests and their replies skip shared-secret crypt, so no
+	// secret is needed in unencrypted mode.
+	if *secret == "" && !*unencrypted {
 		fmt.Println("invalid secret, you must provide one")
 		os.Exit(1)
 	}
