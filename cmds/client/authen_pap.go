@@ -33,6 +33,7 @@ func newPAPRequest(password string) *tq.Packet {
 				tq.SetHeaderVersion(tq.Version{MajorVersion: tq.MajorVersion, MinorVersion: tq.MinorVersionOne}),
 				tq.SetHeaderType(tq.Authenticate),
 				tq.SetHeaderRandomSessionID(),
+				tq.SetUnencryptedFlag(*unencrypted),
 			),
 		),
 		tq.SetPacketBodyUnsafe(
