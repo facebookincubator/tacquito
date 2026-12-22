@@ -60,3 +60,22 @@ func TestUnencryptedFlagOnAcctRequests(t *testing.T) {
 		t.Errorf("acct request missing unencrypted flag with --unencrypted")
 	}
 }
+
+func TestUnencryptedFlagOnAuthorRequests(t *testing.T) {
+	*username = "ro-user"
+	*privLvl = 15
+	*port = "tty0"
+	*remAddr = "devvm2515"
+	*command = "conf t"
+	t.Cleanup(func() { *unencrypted = false; *command = "" })
+
+	*unencrypted = false
+	if p := newAuthorRequest("conf t"); p.Header.Flags.Has(tq.UnencryptedFlag) {
+		t.Errorf("author request has unencrypted flag without --unencrypted")
+	}
+
+	*unencrypted = true
+	if p := newAuthorRequest("conf t"); !p.Header.Flags.Has(tq.UnencryptedFlag) {
+		t.Errorf("author request missing unencrypted flag with --unencrypted")
+	}
+}
