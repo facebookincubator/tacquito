@@ -42,6 +42,7 @@ func newASCIIAuthenSequence(password string) []asciiSequence {
 					tq.SetHeaderVersion(tq.Version{MajorVersion: tq.MajorVersion, MinorVersion: tq.MinorVersionDefault}),
 					tq.SetHeaderType(tq.Authenticate),
 					tq.SetHeaderSessionID(12345),
+					tq.SetUnencryptedFlag(*unencrypted),
 				),
 			),
 			tq.SetPacketBodyUnsafe(
@@ -76,6 +77,7 @@ func newASCIIAuthenSequence(password string) []asciiSequence {
 					tq.SetHeaderType(tq.Authenticate),
 					tq.SetHeaderSeqNo(3),
 					tq.SetHeaderSessionID(12345),
+					tq.SetUnencryptedFlag(*unencrypted),
 				),
 			),
 			tq.SetPacketBodyUnsafe(
@@ -105,6 +107,7 @@ func newASCIIAuthenSequence(password string) []asciiSequence {
 					tq.SetHeaderType(tq.Authenticate),
 					tq.SetHeaderSeqNo(5),
 					tq.SetHeaderSessionID(12345),
+					tq.SetUnencryptedFlag(*unencrypted),
 				),
 			),
 			tq.SetPacketBodyUnsafe(

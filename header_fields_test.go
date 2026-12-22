@@ -67,3 +67,16 @@ func TestSequenceNumber(t *testing.T) {
 		test.validate()
 	}
 }
+
+func TestSetUnencryptedFlag(t *testing.T) {
+	t.Run("sets the flag without clearing existing flags", func(t *testing.T) {
+		h := NewHeader(SetHeaderFlag(SingleConnect), SetUnencryptedFlag(true))
+		assert.True(t, h.Flags.Has(UnencryptedFlag))
+		assert.True(t, h.Flags.Has(SingleConnect))
+	})
+	t.Run("false leaves existing flags untouched", func(t *testing.T) {
+		h := NewHeader(SetHeaderFlag(SingleConnect), SetUnencryptedFlag(false))
+		assert.False(t, h.Flags.Has(UnencryptedFlag))
+		assert.True(t, h.Flags.Has(SingleConnect))
+	})
+}
