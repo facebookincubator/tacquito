@@ -37,12 +37,19 @@ func SetUseTLS(v bool) Option {
 	}
 }
 
+// SetAllowUnencrypted controls whether non-TLS connections accept plaintext TACACS+ packets.
+func SetAllowUnencrypted(v bool) Option {
+	return func(s *Server) {
+		s.allowUnencrypted = v
+	}
+}
+
 // NewServer returns a new server.
 // loggerProvider - the logging backend to use
 // listener - net.Listener
 // sp SecretProvider - enables server to translate net.conn.remaddr into associated config for that device
 func NewServer(l loggerProvider, sp SecretProvider, opts ...Option) *Server {
-	s := &Server{loggerProvider: l, SecretProvider: sp}
+	s := &Server{loggerProvider: l, SecretProvider: sp, allowUnencrypted: false}
 	for _, opt := range opts {
 		opt(s)
 	}
@@ -60,6 +67,9 @@ type Server struct {
 
 	// enables TACACS over TLS support
 	useTLS bool
+
+	// permits plaintext TACACS+ packets on non-TLS connections. This is meant only for testing and should not be enabled for production usecases
+	allowUnencrypted bool
 }
 
 // DeadlineListener is a net.Listener that supports Deadlines
@@ -133,7 +143,8 @@ func (s *Server) serve(ctx context.Context, conn net.Conn) {
 	}
 	ctx = context.WithValue(ctx, ContextLoaderDuration, time.Since(loaderStart).Milliseconds())
 	serveAccepted.Inc()
-	s.handle(ctx, newCrypter(secret, conn, s.proxy, s.useTLS), handler)
+	c := newCrypter(secret, conn, s.proxy, s.useTLS, s.allowUnencrypted)
+	s.handle(ctx, c, handler)
 	serveAccepted.Dec()
 }
 

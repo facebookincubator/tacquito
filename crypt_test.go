@@ -426,16 +426,18 @@ func TestNewCrypterWithTLS(t *testing.T) {
 	mockConn := &mockConnection{}
 
 	// Test creating crypter without TLS
-	c := newCrypter(secret, mockConn, false, false)
+	c := newCrypter(secret, mockConn, false, false, false)
 	assert.Equal(t, secret, c.secret)
 	assert.Equal(t, mockConn, c.Conn)
 	assert.False(t, c.proxy)
 	assert.False(t, c.tls)
+	assert.False(t, c.allowUnencrypted)
 
 	// Test creating crypter with proxy enabled
-	c = newCrypter(secret, mockConn, false, true)
+	c = newCrypter(secret, mockConn, false, true, true)
 	assert.True(t, c.tls)
 	assert.False(t, c.proxy)
+	assert.True(t, c.allowUnencrypted)
 }
 
 // TestCrypterWriteTLS tests the write method behavior with TLS enabled
@@ -757,10 +759,11 @@ func TestCrypterReadNonTLSUnencrypted(t *testing.T) {
 	// Create mock connection with the packet data
 	mockConn := &mockConnection{data: packetBytes}
 	c := &crypter{
-		secret: []byte("test-secret"),
-		Conn:   mockConn,
-		Reader: bufio.NewReader(mockConn),
-		tls:    false,
+		secret:           []byte("test-secret"),
+		Conn:             mockConn,
+		Reader:           bufio.NewReader(mockConn),
+		tls:              false,
+		allowUnencrypted: true,
 	}
 
 	// Read the packet
@@ -930,7 +933,7 @@ func TestCrypterReadTLSReturnsCorrectPacket(t *testing.T) {
 
 // TestDetectBadSecretWithUnencryptedFlag tests that detectBadSecret returns nil for unencrypted packets
 func TestDetectBadSecretWithUnencryptedFlag(t *testing.T) {
-	c := &crypter{}
+	c := &crypter{allowUnencrypted: true}
 
 	packet := &Packet{
 		Header: NewHeader(
@@ -943,4 +946,45 @@ func TestDetectBadSecretWithUnencryptedFlag(t *testing.T) {
 	reply, err := c.detectBadSecret(packet)
 	assert.NoError(t, err)
 	assert.Nil(t, reply)
+}
+
+func TestUnencryptedPolicy(t *testing.T) {
+	for _, packetType := range []HeaderType{Authenticate, Authorize, Accounting} {
+		for _, allow := range []bool{false, true} {
+			t.Run(fmt.Sprintf("type=%v/allow=%t", packetType, allow), func(t *testing.T) {
+				p := NewPacket(
+					SetPacketHeader(NewHeader(SetHeaderVersion(Version{MajorVersion: MajorVersion}), SetHeaderType(packetType), SetHeaderFlag(UnencryptedFlag))),
+					SetPacketBody(getDecryptedBytes()),
+				)
+				original := append([]byte(nil), p.Body...)
+				err := crypt([]byte("secret"), p)
+				assert.NoError(t, err)
+				assert.Equal(t, original, p.Body)
+				c := newCrypter([]byte("secret"), &mockConnection{}, false, false, allow)
+				// Bad-secret detection passes unencrypted packets through;
+				// the allow policy is enforced by read().
+				reply, err := c.detectBadSecret(p)
+				assert.Nil(t, reply)
+				assert.NoError(t, err)
+				_, err = c.write(p)
+				assert.NoError(t, err)
+				data, err := p.MarshalBinary()
+				assert.NoError(t, err)
+				c = newCrypter([]byte("secret"), &mockConnection{data: data}, false, false, allow)
+				packet, err := c.read()
+				assert.Equal(t, !allow, err != nil)
+				if allow {
+					assert.NotNil(t, packet)
+				} else {
+					assert.Nil(t, packet)
+				}
+				c = newCrypter(nil, &mockConnection{data: data}, false, true, allow)
+				packet, err = c.read()
+				assert.NoError(t, err)
+				assert.NotNil(t, packet)
+				_, err = c.write(p)
+				assert.NoError(t, err)
+			})
+		}
+	}
 }

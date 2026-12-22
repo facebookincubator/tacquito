@@ -15,6 +15,17 @@ import (
 // ClientOption is a setter type for Client
 type ClientOption func(c *Client) error
 
+// SetClientAllowUnencrypted controls whether the client accepts plaintext replies.
+func SetClientAllowUnencrypted(v bool) ClientOption {
+	return func(c *Client) error {
+		c.allowUnencrypted = v
+		if c.crypter != nil {
+			c.crypter.allowUnencrypted = v
+		}
+		return nil
+	}
+}
+
 // SetClientDialer see net.ResolveTCPAddr for details, this follows
 // the same input requirements for network and address.  It will then use net.DialTCP
 // with a nil source addr and a constructed TCPAddr from the provided network and address.
@@ -29,7 +40,7 @@ func SetClientDialer(network, address string, secret []byte) ClientOption {
 		if err != nil {
 			return err
 		}
-		c.crypter = newCrypter(secret, conn, false, false)
+		c.crypter = newCrypter(secret, conn, false, false, c.allowUnencrypted)
 		return nil
 	}
 }
@@ -39,7 +50,7 @@ func SetClientDialer(network, address string, secret []byte) ClientOption {
 // A secret for the connection must also be provided.
 func SetClientWithConn(conn *net.TCPConn, secret []byte) ClientOption {
 	return func(c *Client) error {
-		c.crypter = newCrypter(secret, conn, false, false)
+		c.crypter = newCrypter(secret, conn, false, false, c.allowUnencrypted)
 		return nil
 	}
 }
@@ -68,7 +79,7 @@ func SetClientDialerWithLocalAddr(network, raddr, laddr string, secret []byte) C
 		if err != nil {
 			return err
 		}
-		c.crypter = newCrypter(secret, conn, false, false)
+		c.crypter = newCrypter(secret, conn, false, false, c.allowUnencrypted)
 		return nil
 	}
 }
@@ -89,6 +100,8 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 // Client base client implementation for server/client communication
 type Client struct {
 	crypter *crypter
+	// permits plaintext TACACS+ packets on non-TLS connections. This is meant only for testing and should not be enabled for production usecases
+	allowUnencrypted bool
 }
 
 // Send sends a packet to the server and decodes the response.  If multiple packet exchanges are
