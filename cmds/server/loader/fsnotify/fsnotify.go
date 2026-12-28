@@ -78,7 +78,8 @@ func (w *Watcher) watch(path string) {
 			w.Infof(w.ctx, "exiting watch loop for fsnotify; %v", w.ctx.Err())
 			return
 		case ev := <-w.watchman.Events:
-			if ev.Op&fsnotify.Write == fsnotify.Write {
+			// replacing the file with a rename, as many editors and deploy tools do, is reported as Create
+			if ev.Op&(fsnotify.Write|fsnotify.Create) != 0 {
 				// fsnotify monitors the entire directory of the config file
 				// this check ignores things that aren't the config file
 				// also ignores the .config.swp file to reduce noise
