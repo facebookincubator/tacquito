@@ -157,6 +157,13 @@ func (s *Span) Handle(response tq.Response, request tq.Request) {
 		callNextHandler()
 		return
 	}
+	// the response only writes to the span while the next handler runs, so the connection ends with this request
+	defer func() {
+		duration := time.Since(start)
+		timer.ObserveDuration()
+		s.Infof(request.Context, "Request handled, total duration of connection %v", duration)
+		conn.Close()
+	}()
 	conn.SetWriteDeadline(time.Now().Add(idleTimeout))
 	w := &writer{loggerProvider: s.loggerProvider,
 		Conn:       conn,
@@ -178,15 +185,6 @@ func (s *Span) Handle(response tq.Response, request tq.Request) {
 	}
 	w.Write(request.Context, reqBytes)
 	// Write responses
-	go func() {
-		for range request.Context.Done() {
-			duration := time.Since(start)
-			timer.ObserveDuration()
-			s.Infof(request.Context, "Request context cancelled, total duration of connection %v", duration)
-			w.Close()
-			return
-		}
-	}()
 	response.RegisterWriter(w)
 	callNextHandler()
 }
