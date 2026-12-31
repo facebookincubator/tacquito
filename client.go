@@ -8,7 +8,6 @@
 package tacquito
 
 import (
-	"fmt"
 	"net"
 )
 
@@ -60,6 +59,7 @@ func SetClientWithConn(conn *net.TCPConn, secret []byte) ClientOption {
 // to dial to, and laddr is the client address to dial from, if set to an empty string, then
 // the function will fall back to DialTCP's default selection of a local interface
 // with a nil source addr and a constructed TCPAddr from the provided network and address.
+// If laddr is set but cannot be resolved, an error is returned and no connection is made.
 // A secret for the connection must also be provided.
 // if laddr is not set, then SetClientDialer is used
 func SetClientDialerWithLocalAddr(network, raddr, laddr string, secret []byte) ClientOption {
@@ -69,7 +69,7 @@ func SetClientDialerWithLocalAddr(network, raddr, laddr string, secret []byte) C
 		}
 		localAddr, err := net.ResolveTCPAddr(network, laddr)
 		if err != nil {
-			fmt.Printf("unable to assign local address %v:%v, a default address will be chosen", laddr, err)
+			return err
 		}
 		tcpAddr, err := net.ResolveTCPAddr(network, raddr)
 		if err != nil {
